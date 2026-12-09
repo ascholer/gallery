@@ -56,7 +56,7 @@ git-ignored.
    ```ini
    NODE_ENV=production
    ADMIN_PASSWORD=<long random string>
-   PHOTO_ROOT=/var/www/gallery        # wherever the album folders live now
+   PHOTO_ROOT=/var/www/ascholer.org/gallery   # where the album folders live now
    DATA_DIR=/var/lib/gallery          # writable by the service user
    ```
 
@@ -82,13 +82,17 @@ git-ignored.
 
    `systemctl enable --now gallery`
 
-4. **nginx**: replace the PHP handling for `/gallery/` with a proxy. nginx must no longer
-   serve files from the photo folder directly, or the password can be bypassed.
+4. **nginx**: replace every `/gallery` location (the `try_files`/`@galleryApp` pair and the
+   `~ /gallery/.*\.php$` block) with a proxy. nginx must no longer serve files from the photo
+   folder directly, or the password can be bypassed. `^~` matters: without it the site-wide
+   `location ~ \.php$` regex still wins for `/gallery/*.php`.
 
    ```nginx
-   location = /gallery { return 301 /gallery/; }
-   location /gallery/ {
+   location = /gallery { return 301 https://$host/gallery/; }
+   location ^~ /gallery/ {
+       if ($scheme = http) { return 301 https://$host$request_uri; }  # passwords only over HTTPS
        proxy_pass http://127.0.0.1:3000;
+       proxy_http_version 1.1;
        proxy_set_header Host $host;
        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
        proxy_set_header X-Forwarded-Proto $scheme;

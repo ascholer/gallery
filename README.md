@@ -64,19 +64,19 @@ git-ignored.
 3. **systemd** at `/etc/systemd/system/gallery.service`:
 
    ```ini
-   [Unit]
-   Description=Photo gallery
-   After=network.target
+[Unit]
+Description=Photo gallery
+After=network.target
 
-   [Service]
-   WorkingDirectory=/opt/gallery
-   ExecStart=/usr/bin/node src/server.js
-   User=www-data
-   Restart=on-failure
-   StateDirectory=gallery
+[Service]
+WorkingDirectory=/opt/gallery
+ExecStart=/usr/bin/node src/server.js
+User=www-data
+Restart=on-failure
+StateDirectory=gallery
 
-   [Install]
-   WantedBy=multi-user.target
+[Install]
+WantedBy=multi-user.target
    ```
 
    `systemctl enable --now gallery`

@@ -26,8 +26,8 @@ export function createApp() {
   const router = express.Router({ strict: true });
   app.use(base, router);
 
-  // Front-end assets from the PHP template folder. Public, so the login page can be styled.
-  // Only known asset types - never the .php template sources.
+  // Front-end assets (CSS, images). Public, so the login page can be styled.
+  // Only known asset types are served from the folder.
   router.use('/_assets', (req, res, next) => {
     if (!ASSET_EXT.test(req.path)) return res.status(404).end();
     next();

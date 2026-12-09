@@ -6,10 +6,9 @@ inside `July` inside `2006`. Photos inside a folder are shown oldest-first by EX
 Node 22 + Express 5. Thumbnails (150px) and lightbox images (1000px) are made on first request
 with [sharp](https://sharp.pixelplumbing.com/) and cached in `data/resizes/`.
 
-The PHP files (`index.php`, `gallery.php`, `.templates/default/*.template.php`, ...) are the old
-version, kept for reference until the cut-over. The front end (CSS, icons, jQuery + Fancybox)
-is unchanged: `views/gallery.ejs` is a port of `gallery.template.php`, and the CSS and images
-are still served from `.templates/default/`.
+This replaces an older PHP version (removed; see git history before the cleanup commit). The
+front end (CSS, images, jQuery + Fancybox) is unchanged: `views/gallery.ejs` is a port of the
+PHP gallery template, and the CSS and images are still served from `.templates/default/`.
 
 ## Access
 
@@ -102,5 +101,6 @@ git-ignored.
    Then `nginx -t && systemctl reload nginx`. Check that a photo URL opened in a private
    window gets a 401.
 
-5. The old `/gallery/.resizes/` cache and the PHP files can be deleted after the cut-over.
-   The `ascholer_gallery` MySQL database is no longer used.
+5. After the cut-over, delete the old PHP version's files from `/var/www/ascholer.org/gallery`
+   (`*.php`, `.templates/`, `.resizes/`), leaving just the album folders. The
+   `ascholer_gallery` MySQL database is no longer used.

@@ -36,6 +36,9 @@ export const config = {
   adminPassword: env.ADMIN_PASSWORD || '',
   sessionDays: Number(env.SESSION_DAYS || 60),
 
+  /** After too many wrong passwords, how long an IP has to wait before trying again. */
+  loginLockoutMinutes: Number(env.LOGIN_LOCKOUT_MINUTES || 5),
+
   /** Express "trust proxy" setting - needed behind nginx so req.ip is the real client. */
   trustProxy: env.TRUST_PROXY ?? (production ? 'loopback' : false),
 };

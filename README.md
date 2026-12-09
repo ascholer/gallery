@@ -21,7 +21,7 @@ are still served from `.templates/default/`.
 - Passwords are stored scrypt-hashed in `data/passwords.json`. Sign-ins last `SESSION_DAYS`
   (default 60).
 - Every photo, thumbnail and download goes through the app, so nothing is reachable without
-  signing in. After 10 failed attempts an IP has to wait 15 minutes.
+  signing in. After 10 failed attempts an IP has to wait `LOGIN_LOCKOUT_MINUTES` (default 5).
 
 ## Local development
 

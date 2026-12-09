@@ -212,7 +212,7 @@ export const checkCsrf = (req) => !!req.sessionToken && safeEqual(req.body?._csr
 // --- failed-login throttle (per IP, in memory) ---
 
 const FAIL_LIMIT = 10;
-const FAIL_WINDOW_MS = 15 * 60_000;
+const FAIL_WINDOW_MS = config.loginLockoutMinutes * 60_000;
 const failures = new Map();
 
 export function isThrottled(ip) {

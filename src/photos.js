@@ -83,10 +83,8 @@ export async function getImageMeta(absFile) {
   const hit = metaCache.get(absFile);
   if (hit?.key === key) return hit.meta;
 
-  const [info, exif] = await Promise.all([
-    sharp(absFile).metadata(),
-    exifr.parse(absFile, { gps: false, ifd1: false, interop: false }).catch(() => null),
-  ]);
+  const info = await sharp(absFile).metadata();
+  const exif = await parseExif(info.exif);
 
   // Report the size as displayed: EXIF orientations 5-8 are rotated 90 degrees.
   let { width, height } = info;
@@ -105,6 +103,17 @@ export async function getImageMeta(absFile) {
   };
   metaCache.set(absFile, { key, meta });
   return meta;
+}
+
+/**
+ * Parse the raw EXIF block sharp already read. Never give exifr a file path: when it fails on a
+ * damaged file it leaves the file open, which newer Node versions (26) treat as a fatal error.
+ */
+async function parseExif(raw) {
+  if (!raw?.length) return null;
+  // sharp returns the JPEG APP1 payload, "Exif\0\0" followed by TIFF data; exifr wants the TIFF part.
+  const tiff = raw.subarray(0, 6).toString('latin1') === 'Exif\0\0' ? raw.subarray(6) : raw;
+  return exifr.parse(tiff, { gps: false, ifd1: false, interop: false }).catch(() => null);
 }
 
 function validDate(d) {

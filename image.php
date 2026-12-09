@@ -32,10 +32,12 @@ class Image {
         $this->fullName = $this->path . $this->fileName . '.' . $this->fileExt;
         $this->exifArray = @read_exif_data($this->fullName, false);
     
-        //echo var_dump($this->exifArray);
+        // echo("========================================================\n");
+        // echo var_dump($this->exifArray);
+        // echo("========================================================\n");
 		
-		if(isset($this->exifArray['DateTime']))
-			$this->shootDate = new DateTime($this->exifArray['DateTime']);
+		if(isset($this->exifArray['DateTimeOriginal']))
+			$this->shootDate = new DateTime($this->exifArray['DateTimeOriginal']);
 		else 
 			$this->shootDate = new DateTime('@'.filectime($path));
 		//else 
@@ -58,8 +60,8 @@ class Image {
     
     public function __wakeup(){
         //date does not serialize well - recreate it
-		if(isset($this->exifArray['DateTime']))
-			$this->shootDate = new DateTime($this->exifArray['DateTime']);
+		if(isset($this->exifArray['DateTimeOriginal']))
+			$this->shootDate = new DateTime($this->exifArray['DateTimeOriginal']);
 		else 
 			$this->shootDate = new DateTime('@'.filectime($this->fullName));
     }
@@ -78,7 +80,6 @@ class Image {
     }
 
     public function getShotInfo() {
-
         $ret = "";
         if(isset($this->exifArray['DateTimeOriginal']))
             $ret .= "<span class='infoItem date'>" . $this->shootDate->format('F j, Y') . "</span>";
@@ -174,7 +175,6 @@ class Image {
         
         $targetWidth = $newDimensions['width'];
         $targetHeight = $newDimensions['height'];
-        
 
         if($targetWidth == $this->width) {
             //use original image
@@ -196,14 +196,14 @@ class Image {
             set_time_limit(5);
             
             // //imagemagik version
-            $command = "convert " . str_replace(" ","\ ", '\'' . $this->fullName . '\'');
+            $command = "convert " . '\'' . $this->fullName . '\'';
             $command .= " -resize '" . $targetWidth . "x" . $targetHeight . "' ";
             if($targetWidth > 500)
                 $command .= " -unsharp 1.0x1.0+0.5+0.1 ";
             $command .= $fileName;
             
-            exec($command);
-            
+            $execResult = exec($command);
+
             //// GD based memory hog
             // $image_p = imagecreatetruecolor($targetWidth, $targetHeight);
             // if(strtolower($this->fileExt) == 'png' ) {

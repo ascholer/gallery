@@ -227,11 +227,14 @@ if (!defined('VALID_ACCCESS')){
         closeExisting: true,
         toolbar: true,
 	    smallBtn : true,
-        idleTime: 2,
+        idleTime: 10,
         preventCaptionOverlap: false,
         clickOutside: false,
         clickSlide: "toggleControls",
         transitionEffect: "slide",
+          fullscreen: {
+                autoStart: true,
+            },
         buttons: [
             //"zoom",
             //"share",

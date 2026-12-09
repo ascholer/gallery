@@ -15,7 +15,7 @@ class Request {
         //print_r($_GET);
         if(isset($_REQUEST['dir'])) {
             $path = $_REQUEST['dir'];
-			$path = str_replace("/gallery/", "", $path);
+			$path = preg_replace("/\/gallery\/?/", "", $path);
 			$path_parts = pathinfo($path);
 
 			$this->requestDir = APP_DIR;

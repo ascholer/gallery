@@ -1,8 +1,7 @@
 ﻿.resizes
 .vagrant
-2020
 
 node_modules
 data
 .env
-2006
+20[0-9][0-9]

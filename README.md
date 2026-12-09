@@ -3,7 +3,7 @@
 A password-protected photo gallery. Albums are just folders: `2006/July/Colorado/` is an album
 inside `July` inside `2006`. Photos inside a folder are shown oldest-first by EXIF capture date.
 
-Node 22 + Express 5. Thumbnails (150px) and lightbox images (1000px) are made on first request
+Node 22+ (the server runs 26) + Express 5. Thumbnails (150px) and lightbox images (1000px) are made on first request
 with [sharp](https://sharp.pixelplumbing.com/) and cached in `data/resizes/`.
 
 This replaces an older PHP version (removed; see git history before the cleanup commit). The
@@ -47,21 +47,49 @@ git-ignored.
 
 ## Deploying to the VPS (nginx)
 
-1. **Node 22 LTS** on the server (e.g. from NodeSource), then copy this project to
-   `/opt/gallery` and run `npm ci --omit=dev`.
+On the server the app, the album folders and `data/` all live together in
+`/var/www/ascholer.org/gallery`:
 
-2. **`.env`** in `/opt/gallery`:
+```
+/var/www/ascholer.org/gallery/
+├── 2006/ 2007/ ... 2026/    album folders (photos)
+├── .templates/default/      CSS and images the pages use - keep
+├── src/ views/ scripts/ node_modules/ package.json ...
+├── .env                     settings, including the admin password
+└── data/                    passwords, session secret, resized images (written by the app)
+```
+
+Top-level folders named `node_modules`, `src`, `views`, `data`, `test` or `scripts`, and anything
+starting with `.`, are never shown as albums. Any other folder there is.
+
+1. **Node 22 or newer** on the server (e.g. from NodeSource). Copy this project into
+   `/var/www/ascholer.org/gallery` next to the album folders, then in that folder run
+   `npm ci --omit=dev`.
+
+2. **`.env`** in the same folder. `PHOTO_ROOT` and `DATA_DIR` keep their defaults (`.` and
+   `data`), so they can be left out:
 
    ```ini
    NODE_ENV=production
    ADMIN_PASSWORD=<long random string>
-   PHOTO_ROOT=/var/www/ascholer.org/gallery   # where the album folders live now
-   DATA_DIR=/var/lib/gallery          # writable by the service user
    ```
 
-   `chmod 600 .env`. The photo folder only needs to be readable by the service user.
+3. **Permissions.** The app runs as `www-data` and only needs to read everything except
+   `data/`, which is the one folder it writes to. Run these in this order (the first `chown`
+   would also reset `data/`), and again after each code update:
 
-3. **systemd** at `/etc/systemd/system/gallery.service`:
+   ```sh
+   cd /var/www/ascholer.org/gallery
+   sudo chown -R root:www-data .
+   sudo chmod -R u+rwX,g+rX,g-w,o-rwx .
+   sudo install -d -o www-data -g www-data -m 700 data
+   sudo chown -R www-data:www-data data
+   ```
+
+   This leaves `.env` readable by `www-data` but not other users. Don't `chown -R www-data`
+   the whole folder: that would let the app change its own code and the photos.
+
+4. **systemd** at `/etc/systemd/system/gallery.service`:
 
    ```ini
 [Unit]
@@ -69,25 +97,30 @@ Description=Photo gallery
 After=network.target
 
 [Service]
-WorkingDirectory=/opt/gallery
+WorkingDirectory=/var/www/ascholer.org/gallery
 ExecStart=/usr/bin/node src/server.js
 User=www-data
 Restart=on-failure
-StateDirectory=gallery
 
 [Install]
 WantedBy=multi-user.target
    ```
 
-   `systemctl enable --now gallery`
+   `systemctl enable --now gallery`, then `curl -sI http://127.0.0.1:3000/gallery/` should
+   show a `302` to `/gallery/login`.
 
-4. **nginx**: replace every `/gallery` location (the `try_files`/`@galleryApp` pair and the
-   `~ /gallery/.*\.php$` block) with a proxy. nginx must no longer serve files from the photo
-   folder directly, or the password can be bypassed. `^~` matters: without it the site-wide
-   `location ~ \.php$` regex still wins for `/gallery/*.php`.
+5. **nginx**: in the `server` block that answers HTTPS for `ascholer.org`, replace every
+   `/gallery` location (the `try_files`/`@galleryApp` pair and the `~ /gallery/.*\.php$` block)
+   with a proxy. nginx must not serve anything under `/gallery/` from disk: the photos would
+   bypass the password, and `data/` and `.env` hold the passwords and secrets. `^~` matters:
+   without it the site-wide `location ~ \.php$` regex still wins for `/gallery/*.php`. The two
+   `deny` lines are a backstop in case the proxy block is ever changed; nginx also runs as
+   `www-data`, so file permissions alone don't keep it out of `data/`.
 
    ```nginx
    location = /gallery { return 301 https://$host/gallery/; }
+   location ^~ /gallery/data/ { deny all; }
+   location = /gallery/.env   { deny all; }
    location ^~ /gallery/ {
        if ($scheme = http) { return 301 https://$host$request_uri; }  # passwords only over HTTPS
        proxy_pass http://127.0.0.1:3000;
@@ -99,21 +132,35 @@ WantedBy=multi-user.target
    ```
 
    Then `nginx -t && systemctl reload nginx`. Check that a photo URL opened in a private
-   window gets a 401.
+   window gets a 401, and that `/gallery/data/passwords.json` and `/gallery/.env` get a 403
+   or 404.
 
-5. **Reuse the old thumbnails** (optional, once, before deleting `.resizes/`). The PHP version's
-   150px and 1000px copies are hard-linked into the new cache, so they aren't regenerated:
+6. **Reuse the old thumbnails** (optional, once, before deleting `.resizes/`). The PHP version's
+   150px and 1000px copies are hard-linked into `data/resizes/`, so they aren't regenerated:
 
    ```sh
-   cd /opt/gallery
+   cd /var/www/ascholer.org/gallery
    sudo -u www-data node scripts/import-old-resizes.js --dry-run   # report only
    sudo -u www-data node scripts/import-old-resizes.js
    ```
 
-   It reads `<PHOTO_ROOT>/.resizes` (or `--from <dir>`), and is safe to rerun. Photos stored
-   sideways (EXIF rotation) are skipped because the old copies of those aren't upright; they and
-   anything else missing are made on first view, or add `--generate-missing` to make them all now.
+   It reads `.resizes/` (or `--from <dir>`), and is safe to rerun. Photos stored sideways
+   (EXIF rotation) are skipped because the old copies of those aren't upright; they and
+   anything else missing are made on first view, or add `--generate-missing` to make them all
+   now.
 
-6. After the cut-over, delete the old PHP version's files from `/var/www/ascholer.org/gallery`
-   (`*.php`, `.templates/`, `.resizes/`), leaving just the album folders. The
-   `ascholer_gallery` MySQL database is no longer used.
+7. **Remove the PHP leftovers** once the new version is working: the old `*.php` files,
+   `.resizes/`, `Vagrantfile`, `exifSchema.txt` and `404.html`. Keep `.templates/default/`;
+   the new pages use its CSS and images. The `ascholer_gallery` MySQL database is no longer
+   used.
+
+### Updating
+
+Copy the new code over the old (or `git pull`), then:
+
+```sh
+cd /var/www/ascholer.org/gallery
+sudo npm ci --omit=dev
+# rerun the permission commands from step 3
+sudo systemctl restart gallery
+```

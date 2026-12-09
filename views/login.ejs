@@ -1,0 +1,14 @@
+<%- include('partials/page-head', { pageTitle: 'Gallery' }) %>
+<body>
+<div id="content">
+    <div id="header"><span id="breadtrail"><span class="curDir">Gallery</span></span></div>
+    <form class="panel narrow" method="post" action="<%= baseUrl %>login">
+        <% if (error) { %><p class="msg error"><%= error %></p><% } %>
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" autofocus required />
+        <input type="hidden" name="next" value="<%= next %>" />
+        <button type="submit">View photos</button>
+    </form>
+</div>
+</body>
+</html>

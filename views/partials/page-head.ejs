@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title><%= pageTitle %></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link href="<%= templateRoot %>gallery.css" rel="stylesheet" type="text/css" />
+    <style>
+        .panel { max-width: 640px; margin: 40px auto; padding: 24px; background: #2a2a2a; border: 1px solid #555;
+                 border-radius: 5px; box-shadow: 4px 4px 8px #111; color: #ddd; }
+        .panel.narrow { max-width: 340px; }
+        .panel h1 { margin: 0 0 16px; font-weight: normal; color: #68b; font-size: 1.6em; }
+        .panel label { display: block; margin: 12px 0 4px; color: #aaa; font-size: 0.9em; }
+        .panel input[type=text], .panel input[type=password] { box-sizing: border-box; width: 100%; padding: 8px 10px;
+                 font-size: 1em; background: #1b1b1b; color: #eee; border: 1px solid #555; border-radius: 4px; }
+        .panel input:focus { outline: none; border-color: #469; box-shadow: 0 0 6px #469; }
+        .panel button { margin-top: 16px; padding: 8px 18px; font-size: 1em; color: #fff; background: #469;
+                 border: 1px solid #68b; border-radius: 4px; cursor: pointer; font-family: inherit; }
+        .panel button:hover { background: #57a; }
+        .panel button.secondary { background: #333; border-color: #555; }
+        .panel button.danger { margin: 0; padding: 4px 10px; font-size: 0.85em; background: #533; border-color: #844; }
+        .msg { margin: 0 0 12px; padding: 8px 10px; border-radius: 4px; }
+        .msg.error { background: #4a2626; border: 1px solid #844; }
+        .msg.ok { background: #263a4a; border: 1px solid #469; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9em; }
+        th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #444; }
+        th { color: #999; font-weight: normal; }
+        .muted { color: #888; }
+        .row { display: flex; gap: 8px; align-items: flex-end; }
+        .row > div { flex: 1; }
+        .topLinks { float: right; font-size: 0.9em; }
+        .topLinks a, .topLinks button { color: #68b; background: none; border: none; padding: 0; margin: 0 0 0 12px; font-size: 1em; cursor: pointer; }
+    </style>
+</head>

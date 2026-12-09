@@ -1,0 +1,82 @@
+<%- include('partials/page-head', { pageTitle: 'Gallery admin' }) %>
+<body>
+<div id="content">
+    <div id="header">
+        <span id="breadtrail"><a class="parent" href="<%= baseUrl %>">Gallery :: </a><span class="curDir">Admin</span></span>
+    </div>
+
+    <div class="panel">
+        <div class="topLinks">
+            <form method="post" action="<%= baseUrl %>logout" style="display:inline"><button type="submit">Sign out</button></form>
+        </div>
+        <h1>Passwords</h1>
+        <% if (message) { %><p class="msg ok"><%= message %></p><% } %>
+        <% if (error) { %><p class="msg error"><%= error %></p><% } %>
+
+        <form method="post" action="<%= baseUrl %>admin/passwords" autocomplete="off">
+            <input type="hidden" name="_csrf" value="<%= csrf %>" />
+            <div class="row">
+                <div>
+                    <label for="label">Who is it for?</label>
+                    <input type="text" id="label" name="label" placeholder="e.g. Grandma" value="<%= form.label ?? '' %>" required maxlength="100" />
+                </div>
+                <div>
+                    <label for="password">Password</label>
+                    <input type="text" id="password" name="password" value="<%= form.password ?? '' %>" required minlength="<%= minLength %>" spellcheck="false" />
+                </div>
+            </div>
+            <button type="button" class="secondary" id="generate">Generate one</button>
+            <button type="submit">Add password</button>
+            <p class="muted">Passwords are stored hashed, so copy this one before you add it: you won't be able to see it again.</p>
+        </form>
+
+        <% if (passwords.length) { %>
+        <table>
+            <thead><tr><th>For</th><th>Created</th><th>Last sign-in</th><th>Sign-ins</th><th></th></tr></thead>
+            <tbody>
+            <% for (const p of passwords) { %>
+                <tr>
+                    <td><%= p.label %></td>
+                    <td class="muted"><%= new Date(p.createdAt).toLocaleDateString('en-US', { dateStyle: 'medium' }) %></td>
+                    <td class="muted"><%= p.lastUsedAt ? new Date(p.lastUsedAt).toLocaleDateString('en-US', { dateStyle: 'medium' }) : 'never' %></td>
+                    <td class="muted"><%= p.useCount ?? 0 %></td>
+                    <td>
+                        <form method="post" action="<%= baseUrl %>admin/passwords/<%= encodeURIComponent(p.id) %>/delete"
+                              data-label="<%= p.label %>" class="deleteForm">
+                            <input type="hidden" name="_csrf" value="<%= csrf %>" />
+                            <button type="submit" class="danger">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+            <% } %>
+            </tbody>
+        </table>
+        <% } else { %>
+        <p class="muted">No passwords yet. Until you add one, only the admin password can view photos.</p>
+        <% } %>
+    </div>
+</div>
+<script>
+    const WORDS = ['amber','anchor','apple','aspen','autumn','badger','basil','beacon','birch','bison','bramble','breeze',
+        'brook','cactus','canyon','cedar','cider','clover','comet','coral','cotton','crane','creek','dahlia','delta',
+        'desert','dune','eagle','ember','falcon','fern','fjord','forest','fox','garnet','ginger','glacier','granite',
+        'harbor','hazel','heron','hollow','honey','island','ivy','jasper','juniper','kayak','kestrel','lagoon','lantern',
+        'lemon','lilac','linen','maple','marble','meadow','meteor','mint','moss','nectar','nutmeg','oak','ocean','olive',
+        'orchid','otter','owl','pebble','pepper','pine','plum','poppy','prairie','quail','quartz','raven','reef','ridge',
+        'river','robin','saffron','sage','salmon','sequoia','sierra','sparrow','spruce','summit','thistle','thunder',
+        'tide','timber','tulip','valley','walnut','willow','wren','yarrow','zephyr'];
+    const pick = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+    document.getElementById('generate').addEventListener('click', () => {
+        const pw = [WORDS[pick(WORDS.length)], WORDS[pick(WORDS.length)], WORDS[pick(WORDS.length)]].join('-') + '-' + (10 + pick(90));
+        const input = document.getElementById('password');
+        input.value = pw;
+        input.select();
+    });
+    for (const f of document.querySelectorAll('.deleteForm')) {
+        f.addEventListener('submit', (e) => {
+            if (!confirm(`Remove the password for "${f.dataset.label}"? Anyone using it will be signed out.`)) e.preventDefault();
+        });
+    }
+</script>
+</body>
+</html>

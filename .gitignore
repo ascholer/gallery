@@ -1,3 +1,8 @@
 ﻿.resizes
 .vagrant
 2020
+
+node_modules
+data
+.env
+2006

@@ -4,6 +4,7 @@
     <div id="header"><span id="breadtrail"><span class="curDir">Gallery</span></span></div>
     <form class="panel narrow" method="post" action="<%= baseUrl %>login">
         <% if (error) { %><p class="msg error"><%= error %></p><% } %>
+        <% if (locals.notice) { %><p class="msg ok"><%= notice %></p><% } %>
         <label for="password">Password</label>
         <input type="password" id="password" name="password" autocomplete="current-password" autofocus required />
         <input type="hidden" name="next" value="<%= next %>" />

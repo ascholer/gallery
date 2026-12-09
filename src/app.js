@@ -23,7 +23,9 @@ export function createApp() {
 
   if (base !== '/') app.get('/', (req, res) => res.redirect(base));
 
-  const router = express.Router({ strict: true });
+  // Not strict, so /admin/ and /login/ work as well as /admin and /login. Albums are handled by
+  // the catch-all below, which checks the trailing slash itself.
+  const router = express.Router();
   app.use(base, router);
 
   // Front-end assets (CSS, images). Public, so the login page can be styled.
@@ -74,8 +76,15 @@ export function createApp() {
 
   const requireAdmin = (req, res, next) => {
     if (req.session?.admin) return next();
-    if (req.method === 'GET') return res.redirect(`${base}login?next=${encodeURIComponent(req.originalUrl)}`);
-    res.status(403).send('Forbidden');
+    if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(403).send('Forbidden');
+    if (!req.session) return res.redirect(`${base}login?next=${encodeURIComponent(req.originalUrl)}`);
+    // Signed in with a viewer password: ask for the admin password right here. Sending them to
+    // /login would bounce straight back, because /login skips the form when already signed in.
+    res.status(403).render('login', {
+      next: safeNext(req.originalUrl),
+      error: null,
+      notice: 'Sign in with the admin password to manage passwords.',
+    });
   };
 
   const renderAdmin = async (req, res, extra = {}) => {

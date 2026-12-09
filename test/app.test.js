@@ -104,9 +104,13 @@ test('admin can add a viewer password, viewer can browse, removal signs them out
   const odd = await get('/gallery/2006/Pebble%20Beach/IMG_0001.JPG?size=37', viewer.cookie);
   assert.equal(odd.status, 400);
 
-  // viewer is not an admin
+  // viewer is not an admin: asked for the admin password in place (no redirect loop)
   const adminPage = await get('/gallery/admin', viewer.cookie);
-  assert.equal(adminPage.status, 302);
+  assert.equal(adminPage.status, 403);
+  assert.match(await adminPage.text(), /Sign in with the admin password/);
+  const loginWithSession = await get('/gallery/login?next=%2Fgallery%2Fadmin', viewer.cookie);
+  assert.equal(loginWithSession.status, 302);
+  assert.equal((await get(loginWithSession.headers.get('location'), viewer.cookie)).status, 403);
 
   // listing shows the sign-in, and removing the password ends the viewer's session
   const adminHtml = await (await get('/gallery/admin', admin.cookie)).text();
@@ -144,6 +148,25 @@ test('albums redirect to a trailing slash, and old ?showPic links open the light
   const old = await get('/gallery/2006/Pebble%20Beach/?showPic=IMG_0001.JPG', cookie);
   assert.equal(old.status, 301);
   assert.equal(old.headers.get('location'), '/gallery/2006/Pebble%20Beach/#image-1');
+});
+
+test('admin and login pages work with or without a trailing slash', async () => {
+  const anon = await get('/gallery/admin/');
+  assert.equal(anon.status, 302);
+  assert.equal(anon.headers.get('location'), '/gallery/login?next=%2Fgallery%2Fadmin%2F');
+
+  const head = await fetch(`${origin}/gallery/admin`, { method: 'HEAD', redirect: 'manual' });
+  assert.equal(head.status, 302);
+
+  assert.equal((await get('/gallery/login/')).status, 200);
+
+  // Signing in from that redirect lands on the admin page, not a "Not found" album.
+  const res = await post('/gallery/login/', { password: ADMIN, next: '/gallery/admin/' });
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/gallery/admin/');
+  const page = await get('/gallery/admin/', cookieOf(res));
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /<h1>Passwords<\/h1>/);
 });
 
 test('repeated failures are throttled', async () => {

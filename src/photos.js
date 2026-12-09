@@ -90,13 +90,15 @@ export async function getImageMeta(absFile) {
 
   // Report the size as displayed: EXIF orientations 5-8 are rotated 90 degrees.
   let { width, height } = info;
-  if ((info.orientation ?? 1) >= 5) [width, height] = [height, width];
+  const rotated = (info.orientation ?? 1) >= 5;
+  if (rotated) [width, height] = [height, width];
 
   const shotDate = validDate(exif?.DateTimeOriginal);
   const meta = {
     name: path.basename(absFile),
     width,
     height,
+    rotated,
     date: shotDate ?? st.mtime,
     caption: shotInfo(exif, shotDate),
     mtimeMs: st.mtimeMs,

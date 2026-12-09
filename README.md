@@ -101,6 +101,19 @@ git-ignored.
    Then `nginx -t && systemctl reload nginx`. Check that a photo URL opened in a private
    window gets a 401.
 
-5. After the cut-over, delete the old PHP version's files from `/var/www/ascholer.org/gallery`
+5. **Reuse the old thumbnails** (optional, once, before deleting `.resizes/`). The PHP version's
+   150px and 1000px copies are hard-linked into the new cache, so they aren't regenerated:
+
+   ```sh
+   cd /opt/gallery
+   sudo -u www-data node scripts/import-old-resizes.js --dry-run   # report only
+   sudo -u www-data node scripts/import-old-resizes.js
+   ```
+
+   It reads `<PHOTO_ROOT>/.resizes` (or `--from <dir>`), and is safe to rerun. Photos stored
+   sideways (EXIF rotation) are skipped because the old copies of those aren't upright; they and
+   anything else missing are made on first view, or add `--generate-missing` to make them all now.
+
+6. After the cut-over, delete the old PHP version's files from `/var/www/ascholer.org/gallery`
    (`*.php`, `.templates/`, `.resizes/`), leaving just the album folders. The
    `ascholer_gallery` MySQL database is no longer used.

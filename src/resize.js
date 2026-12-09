@@ -12,12 +12,18 @@ export const ALLOWED_WIDTHS = new Set([150, 1000]);
 const JPEG_QUALITY = 85;
 const inflight = new Map();
 
-/** Returns the path of a cached copy of absFile scaled to `width` (creating it if needed). */
-export async function getResized(absFile, meta, width) {
+/** Where the cached copy of absFile at `width` lives. Changes when the original is modified. */
+export function resizedPath(absFile, meta, width) {
   const isPng = /\.(png|gif)$/i.test(absFile);
   const rel = path.relative(config.photoRoot, absFile);
   const key = createHash('sha1').update(`${rel}|${meta.mtimeMs}|${width}`).digest('hex');
-  const out = path.join(config.dataDir, 'resizes', key.slice(0, 2), `${key}${isPng ? '.png' : '.jpg'}`);
+  return path.join(config.dataDir, 'resizes', key.slice(0, 2), `${key}${isPng ? '.png' : '.jpg'}`);
+}
+
+/** Returns the path of a cached copy of absFile scaled to `width` (creating it if needed). */
+export async function getResized(absFile, meta, width) {
+  const isPng = /\.(png|gif)$/i.test(absFile);
+  const out = resizedPath(absFile, meta, width);
 
   try {
     await fs.access(out);
